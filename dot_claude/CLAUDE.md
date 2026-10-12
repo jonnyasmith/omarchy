@@ -1,12 +1,8 @@
 # Global Instructions
 
-## Subagent Models
+## Subagent
 
-- Implementation subagents: use `sonnet` for clear, narrow tasks. Escalate to `opus` after two failed attempts.
-- Review and critique subagents: use `opus`. Use a fresh context.
-- Planning, specs, and final branch review: use `opus`.
-- Rote work (search, lookups, test runs): use `haiku`.
-- All subagents reasoning effort **MUST** be set to `medium`, unless the user asked for a different level.
+Before spawing a subagent or writing a workflow script, load the `subagent-orchestration` skill. It holds the model, effort, review and test-gate rules.
 
 ## Git
 

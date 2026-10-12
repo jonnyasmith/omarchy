@@ -37,5 +37,9 @@ unset _bashrc_d
 # guarded because the file only exists once rustup has run on this machine.
 [[ -r $HOME/.cargo/env ]] && . "$HOME/.cargo/env"
 
+# Blender embeds the system Python but takes its stdlib prefix from the python
+# on PATH; mise's build breaks it (no 'math' module), so hide mise from it.
+blender() { PATH=$(tr ':' '\n' <<<"$PATH" | grep -v mise | paste -sd:) command blender "$@"; }
+
 # Hand the line editor over to ble.sh. Must stay last.
 [[ ${BLE_VERSION-} ]] && ble-attach
