@@ -809,8 +809,8 @@ file in place and omp keeps the theme it has loaded.
 
 ## Claude Code agent config
 
-The other agent CLI on both machines. Four files and one symlink are tracked;
-everything else under `~/.claude/` is state.
+The other agent CLI on both machines. Four files are tracked; everything else
+under `~/.claude/` is state.
 
 | Source | Target |
 |---|---|
@@ -818,7 +818,6 @@ everything else under `~/.claude/` is state.
 | `dot_claude/settings.json` | `~/.claude/settings.json` |
 | `dot_claude/executable_statusline.sh` | `~/.claude/statusline.sh` |
 | `dot_claude/themes/private_omarchy.json` | `~/.claude/themes/omarchy.json` |
-| `dot_claude/symlink_mods.tmpl` | `~/.claude/mods` → `claude-mods/` in this repo |
 
 `settings.json` holds the model (`opus`), `CLAUDE_CODE_EFFORT_LEVEL`, the
 `dark` theme, the two notification toggles, the voice input keys
@@ -841,31 +840,6 @@ against the 200K long-context pricing boundary rather than the percentage of the
 bills at — the window percentage stays as a gray hint. And the dirty marker is
 `git status --porcelain`, which prints nothing for a clean tree, so any output at
 all means dirty; that counts untracked files, unlike `diff-index`.
-
-### Mods
-
-`claude-mods/` holds Claude Code mods: plugins of function hooks (panes, bands,
-status entries, tool-call hooks) written in TypeScript against the `claude-code`
-API. It sits at the repo root, listed in `.chezmoiignore`, and
-`~/.claude/mods` is a `symlink_` entry pointing at it rather than a copy, so an
-edit is live without `chezmoi apply` and a session watching the folder
-hot-reloads it. A new mod is a new folder there and needs no chezmoi change.
-
-Nothing loads a folder just because it is under `~/.claude/mods`: each mod is
-named in `settings.json`'s `CLAUDE_CODE_PLUGIN_DIRS` (colon-separated). That is
-the only route the desktop app's sessions have, since they take no
-`--plugin-dir` flag, and it loads them in terminal sessions too.
-`CLAUDE_CODE_PLUGIN_DIR_WATCH=1` makes the long-lived desktop sessions watch the
-folders as an interactive terminal session already does.
-
-Claude Code writes `.claude-plugin/types/` and a `tsconfig.json` into every mod
-it loads; `claude-mods/.gitignore` keeps them out. `claude plugin validate
-<mod>` and `claude plugin test <mod>` are the checks.
-
-- `git-status/` — a *Git status* pane: branch, ahead/behind and the changed
-  files with their porcelain codes, polled every 3 s and after each
-  Bash/Edit/Write call, `r` to refresh. Opens itself at session start (seated
-  only from 144 columns) and on `/git-status`.
 
 ### `CLAUDE.md` and `~/.agents/AGENTS.md` are separate files
 

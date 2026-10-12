@@ -336,11 +336,9 @@ See `README.md` for the per-item detail. Summary:
   into an omp theme on every `omarchy theme set` and the hook copies it into
   `~/.omp/agent/themes/`, which live-reloads running sessions. Never let
   anything but omp write `config.yml`.
-- `dot_claude/` + `dot_agents/AGENTS.md` + `claude-mods/` — the Claude Code agent config:
+- `dot_claude/` + `dot_agents/AGENTS.md` — the Claude Code agent config:
   `CLAUDE.md`, `settings.json`, `statusline.sh` (a stdin-JSON command, the only
-  status-line hook that CLI has), the `mods` symlink into `claude-mods/` (each
-  mod also named in `settings.json`'s `CLAUDE_CODE_PLUGIN_DIRS`, which is how
-  the desktop app loads them) and a static `themes/omarchy.json`, which is
+  status-line hook that CLI has) and a static `themes/omarchy.json`, which is
   deliberately *not* on the `theme-set.d` pipeline because Claude Code reads its
   theme list once at startup. `CLAUDE.md` and `~/.agents/AGENTS.md` are plain,
   separate files; they shared a template until their content diverged.

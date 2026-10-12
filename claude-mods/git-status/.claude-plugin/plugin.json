@@ -1,6 +1,0 @@
-{
-  "name": "git-status",
-  "version": "0.1.0",
-  "description": "A pane showing the git status of the session's working directory",
-  "types": "./types/index.d.ts"
-}
