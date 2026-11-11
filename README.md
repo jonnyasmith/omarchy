@@ -1043,13 +1043,17 @@ way. To check the dispatcher rather than the key, run
 
 ## Login session layout
 
-`dot_config/hypr/autostart.lua` opens the two windows every session starts
-with: Chromium on workspace 1, and a `foot` running
-[herdr](https://herdr.dev) on workspace 2, which is left focused.
+`dot_config/hypr/autostart.lua` opens the four windows every session starts
+with: Chromium on workspace 1, a `foot` running [herdr](https://herdr.dev) on
+workspace 2, the Claude desktop app on 3 and ChatGPT on 4, with focus ending on
+workspace 1.
 
 ```lua
 o.exec_on_start("[workspace 1 silent] " .. o.launch("chromium"))
-o.exec_on_start("[workspace 2] " .. o.launch("foot herdr"))
+o.exec_on_start("[workspace 2 silent] " .. o.launch("foot herdr"))
+o.exec_on_start("[workspace 3 silent] " .. o.launch("claude-desktop"))
+o.exec_on_start("[workspace 4 silent] " .. o.launch("chatgpt"))
+-- plus a waiter that focuses workspace 1 once both Electron windows exist
 ```
 
 `o.exec_on_start` is Omarchy's wrapper for `hl.on("hyprland.start", ...)`, so
@@ -1061,19 +1065,34 @@ launched pid maps to is placed on that workspace. It keeps working through the
 systemd scope — verified with
 `hyprctl dispatch 'hl.dsp.exec_cmd("[workspace 9 silent] uwsm-app -- foot")'`.
 Note the dispatch syntax: Hyprland's `hyprctl dispatch` takes Lua now, so the
-old `hyprctl dispatch exec '[workspace 9] foot'` form is a parse error.
+old `hyprctl dispatch exec '[workspace 9] foot'` form is a parse error. The
+two Electron apps qualify because `/usr/bin/claude-desktop` and
+`/usr/bin/chatgpt` are bash wrappers that end in `exec`, so the pid the rule
+holds is the app's own.
 
-`silent` places the window without following it, so only the terminal — which
-deliberately omits `silent` — decides where focus lands. Reverse the two lines
-and focus would settle on workspace 1 instead.
+`silent` places a window without following it, but it does not decide where
+focus ends up: ChatGPT asks to be activated once it has mapped, and
+`misc:focus_on_activate` (on by default) honours that, pulling focus to
+workspace 4 whatever the prefix says. Adding `; suppress_event activatefocus`
+to the prefix does not help — it voids the workspace rule as well, and the
+window lands on the current workspace. So every launch is `silent`, and the
+last `exec_on_start` is a small `sh` loop that polls `hyprctl clients` (for the
+`com.anthropic.Claude` and `chatgpt` classes, up to 60 s), waits 3 s more for
+any late activation, then dispatches `hl.dsp.focus({ workspace = "1" })`. If an
+app never opens, the timeout still lands focus on 1, just a minute late.
+Relying on launch order instead would be a race against two Electron cold
+starts.
 
 A persistent `o.window({ class = "chromium" }, { "workspace 1" })` rule would
 also place the browser, but it would pin *every* future Chromium window there.
 The exec rule applies to this one launch only.
 
-Nothing here is testable without logging out; to rehearse it, run the same two
+Nothing here is testable without logging out; to rehearse it, run the same
 strings through `hyprctl dispatch 'hl.dsp.exec_cmd("...")'` against a scratch
-workspace.
+workspace. Both Electron apps are single-instance, so quit them fully first, or
+the launch just hands off to the running process. And `pkill -f <path>` from a
+Bash tool call matches its own shell command line and kills it — bracket a
+character (`'/usr/lib/chatgpt/[C]hatGPT'`).
 
 ## Stay awake
 

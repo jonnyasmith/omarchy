@@ -113,9 +113,12 @@ See `README.md` for the per-item detail. Summary:
   layout*) were unused and got no new chord. The arrows stay bound as well, and
   `SUPER + SHIFT + hjkl` is left free for *Swap window*. See README.
 - `dot_config/hypr/autostart.lua` — the login session layout: Chromium on
-  workspace 1, `foot herdr` on workspace 2, focus left there. Placement is a
-  per-launch `[workspace N silent]` exec rule, which survives the `uwsm-app`
-  wrapper; only the terminal omits `silent`, so it wins focus.
+  workspace 1, `foot herdr` on 2, Claude desktop on 3, ChatGPT on 4, focus
+  ending on 1. Placement is a per-launch `[workspace N silent]` exec rule,
+  which survives the `uwsm-app` wrapper. `silent` cannot stop ChatGPT's
+  activation request from pulling focus, and a `suppress_event` in the prefix
+  voids the workspace rule, so a final `sh` waiter focuses workspace 1 once
+  both Electron windows exist (60 s cap) — see README.
 - `dot_config/omarchy/extensions/omarchy-menu.jsonc` — the starter plus a
   *Plugins* container (a row with no `action` is a submenu; the parent comes
   from the dotted id) holding *Audio output*, *Dev ports*, *USB drives* and
