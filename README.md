@@ -1273,6 +1273,8 @@ for local PipeWire sinks, HomePods and Apple TVs:
 |---|---|
 | `dot_config/pipewire/pipewire.conf.d/50-raop-discover.conf` | loads native AirPlay discovery with the required sink-creation rule |
 | `run_after_airplay-firewall.sh` | admits RAOP control and timing replies on UDP 6001:6002 from the home LAN |
+| `dot_config/pipewire/executable_raop-user-agent.sh` | builds a per-boot PipeWire module directory whose `raop-sink` sends an AirPlay User-Agent |
+| `dot_config/systemd/user/pipewire.service.d/airplay-user-agent.conf` | runs that script before PipeWire starts and points `PIPEWIRE_MODULE_DIR` at its output |
 | `dot_config/omarchy/plugins/jonny.audio/executable_audio.sh` | joins PipeWire sinks to Avahi model/address metadata and prints TSV |
 | `dot_config/omarchy/plugins/jonny.audio/executable_audio-tui.sh` | selects the default sink, moves streams already playing, tests and rescans |
 | `dot_config/omarchy/plugins/jonny.lib/vim-fzf.sh` | the same modal keys as the other pickers |
@@ -1309,19 +1311,34 @@ application stream, but no sound plays.
 networks when the laptop travels. A working trace reaches `SETUP 200`,
 `RECORD 200`, then one `POST /feedback` every two seconds.
 
-### HomePod access is an Apple setting
+### HomePods refuse PipeWire's User-Agent
 
-The speakers can advertise `_raop._tcp` and appear in PipeWire while still
-rejecting Linux. Current HomePod firmware returns `RTSP/1.0 403 Forbidden` to
-the first `OPTIONS` request when Home access is restricted. PipeWire then
-removes the sink, while `pw-play` still exits zero; a visible row is therefore
-not proof that audio can play.
+HomePod firmware 27.x answers every RTSP request carrying
+`User-Agent: PipeWire/<version>` with `RTSP/1.0 403 Forbidden`, from the first
+`OPTIONS` on, whatever the Home access setting says. The identical request
+labelled `AirPlay/…` or `iTunes/…` gets `200`, and with that one header changed
+the whole session (`OPTIONS`, `ANNOUNCE`, `SETUP`, `RECORD`, `POST /feedback`)
+succeeds and plays. This is not a move to AirPlay 2: legacy RAOP still works.
 
-The picker probes that endpoint before changing the default. A rejection leaves
-the working local output untouched and points to the setting:
+`module-raop-sink` hard-codes the header and no `raop.*` property sets it, so
+`raop-user-agent.sh` copies the module with the string patched in place (same
+byte length, NUL-padded) into `$XDG_RUNTIME_DIR/pipewire-raop-ua`, symlinks
+every other module beside it, and the `pipewire.service` drop-in loads modules
+from there. It is rebuilt from the installed package on every PipeWire start,
+so an upgrade never pairs the daemon with a module patched from an older build.
+It fails open: if the version string is not found exactly once, the stock
+module is linked and only AirPlay is affected. Check it took with
+`journalctl --user -u pipewire -b | grep raop-user-agent`.
 
-**Apple Home → Home Settings → Speakers & TV → Anyone on the Same Network**,
-with **Require Password** off.
+The Apple TVs (tvOS 26.6.1) still answer `403` to every User-Agent tried;
+that is a separate, unsolved refusal.
+
+A 403 leaves the sink selectable while PipeWire tears its session down and
+`pw-play` still exits zero, so a visible row is not proof that audio can play.
+The picker probes `OPTIONS` itself, with an AirPlay User-Agent, before changing
+the default, and a rejection leaves the working local output untouched. Apple
+Home must still allow **Anyone on the Same Network**, with **Require Password**
+off, under **Home Settings → Speakers & TV**.
 
 That setting applies to every HomePod in the home. Linux cannot perform initial
 HomePod setup, Bluetooth is not an audio route, and this is one receiver at a

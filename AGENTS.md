@@ -162,7 +162,10 @@ See `README.md` for the per-item detail. Summary:
   native `create-stream` rule is load-bearing: Pulse compatibility discovery
   exposes selectable sinks but sends no sound. UDP 6001:6002 from the home
   `/24` is also load-bearing: ufw otherwise lets OPTIONS and ANNOUNCE pass, then
-  SETUP hangs waiting for control/timing replies. A direct RTSP OPTIONS probe
+  SETUP hangs waiting for control/timing replies. HomePod 27.x answers 403 to
+  PipeWire's own User-Agent, so `dot_config/pipewire/executable_raop-user-agent.sh`
+  and the `pipewire.service.d/airplay-user-agent.conf` drop-in load a per-boot
+  `raop-sink` copy that says `AirPlay/…` instead. A direct RTSP OPTIONS probe
   blocks a receiver returning 403 before it can strand the default on a dead
   sink; Apple Home must allow speakers to *Anyone on the Same Network* with no
   password. `pipewire-zeroconf` is installed by the packages script. See README

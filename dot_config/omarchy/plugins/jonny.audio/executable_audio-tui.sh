@@ -110,11 +110,12 @@ line=$(
 sink=$(vfzf_row "$line" | cut -f2)
 [[ -n $sink ]] || exit 1
 
-# Current HomePod firmware advertises a legacy RAOP sink even when Home access
-# policy will reject it. PipeWire only finds that out after changing the
-# default, then destroys the sink on the 403 response and leaves system audio
-# pointed at a name that no longer exists. Probe the same RTSP endpoint first;
-# a usable unauthenticated receiver answers OPTIONS with 200.
+# A receiver can advertise a legacy RAOP sink and still refuse it with 403
+# (Apple TVs on tvOS 26, or HomePods if raop-user-agent.sh did not patch
+# PipeWire's User-Agent). PipeWire only finds that out after changing the
+# default, then destroys the sink and leaves system audio pointed at a name
+# that no longer exists. Probe the same RTSP endpoint first, with an AirPlay
+# User-Agent as the patched sink sends; a usable receiver answers 200.
 if [[ $sink == raop_sink.* ]]; then
   if [[ $sink =~ \.([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)\.7000$ ]]; then
     ip=${BASH_REMATCH[1]}
