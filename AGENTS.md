@@ -111,7 +111,9 @@ See `README.md` for the per-item detail. Summary:
   focus onto `SUPER + hjkl`, which needs `hl.unbind` on `J`/`K`/`L` first —
   their defaults (*Toggle window split*, *Keybindings*, *Toggle workspace
   layout*) were unused and got no new chord. The arrows stay bound as well, and
-  `SUPER + SHIFT + hjkl` is left free for *Swap window*. See README.
+  `SUPER + SHIFT + hjkl` is left free for *Swap window*. A trailing,
+  `dictation_installed()`-gated block from an Omarchy migration keeps the old
+  dictation keys (`SUPER + CTRL + X`, `F9`). See README.
 - `dot_config/hypr/autostart.lua` — the login session layout: Chromium on
   workspace 1, `foot herdr` on 2, Claude desktop on 3, ChatGPT on 4, focus
   ending on 1. Placement is a per-launch `[workspace N silent]` exec rule,
@@ -129,12 +131,14 @@ See `README.md` for the per-item detail. Summary:
   parsed without running a row.
   Glyphs are `\u` escapes: they are private-use codepoints and a literal one is
   easy to lose in transit.
-- `dot_config/omarchy/shell.json` — the bar layout and the `idle` screensaver
+- `dot_config/omarchy/private_shell.json` — the bar layout and the `idle` screensaver
   and lock timeouts. No widget in it is written here: they are Omarchy's own
   (the one custom entry, `jonny.ports`, went when its bar widget was deleted)
   plus `crmne.hyprmoncfg`, a third-party multi-monitor plugin installed under
   `~/.config/omarchy/plugins/`, so the only local content is the widget
-  order. There is no `omarchy bar remove`: dropping an
+  order (plus the `io.voxtype.settings` shell plugin entry, the dictation
+  settings panel, installed there too). The shell writes the file `0600`,
+  hence `private_`. There is no `omarchy bar remove`: dropping an
   entry means editing the file, then `omarchy restart shell`, which is also
   what any bar widget QML edit needs — a save alone is not enough.
 - `dot_config/omarchy/hooks/theme-set.d/executable_solid-background.hook` +

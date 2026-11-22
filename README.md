@@ -620,7 +620,7 @@ whole restore path on a new machine.
 
 | Tool | Pin |
 |---|---|
-| `azure-cli`, `azure-functions-core-tools`, `claude`, `cmake`, `codex`, `gh`, `glow`, `go`, `hunk`, `oh-my-pi`, `opencode`, `rust`, `superfile`, `uv`, `zig` | `latest` |
+| `azure-cli`, `azure-functions-core-tools`, `cmake`, `glow`, `go`, `rust`, `superfile`, `uv`, `yt-dlp`, `zig` | `latest` |
 | `bun` | `1` |
 | `dotnet` | `10`, `8` |
 | `node` | `26`, `24`, `22` |
@@ -631,14 +631,18 @@ whole restore path on a new machine.
 Runtimes are pinned to a major and listed newest-first — mise installs every
 version in the list and treats the first as the default, so a project
 `mise.toml` asking for an older major finds it already on disk. The CLIs float,
-since they are self-contained binaries that are only useful current. Two of them
-are registry aliases for a backend that installs from release assets rather than
-from a version-managed tool source: `oh-my-pi` for `github:can1357/oh-my-pi`,
-and `hunk` for `aqua:modem-dev/hunk`. The short name is always the one to use.
-Spelling the backend out declares the same tool under a second name, and mise
-installs it twice — `mise ls hunk` listed `aqua:modem-dev/hunk` and `hunk` side
-by side until the long form was dropped and the orphaned install uninstalled.
+since they are self-contained binaries that are only useful current. Use a
+tool's registry short name, never its spelled-out backend: the long form
+declares the same tool under a second name and mise installs it twice.
 `mise registry <name>` prints the backend a short name resolves to.
+
+The agent CLIs — `claude`, `codex`, `gh`, `hunk`, `oh-my-pi`, `opencode` and a
+dozen more — are not listed, because Omarchy now declares them itself in
+`/etc/mise/conf.d/omarchy-tools.toml` (package `omarchy-settings`), lazily
+installed and self-updating every four hours. Listing one here as well only
+overrides Omarchy's entry with a plainer one; `mise ls --current` shows which
+file each tool comes from. A machine whose `omarchy-settings` predates that
+file has none of them until `omarchy update`.
 
 `azure-functions-core-tools` is the one entry whose command is not its name: it
 resolves to `vfox:mise-plugins/vfox-azure-functions-core-tools` and installs
@@ -663,7 +667,8 @@ Omarchy's `omarchy-update-mise` runs `mise up` with no age gate
 `minimum_release_age` either, so a hand `mise up` and `omarchy update`
 resolve `latest` the same way.
 
-`[settings.upgrade] auto_prune = false` is the only setting in the file: `mise
+The file carries no settings. `upgrade.auto_prune = false` used to live here
+and is now set by Omarchy in `/etc/mise/conf.d/omarchy.toml`: `mise
 up` leaves the version it upgraded away from installed instead of uninstalling
 it, so anything pointing at an install directory outside mise keeps working
 until `mise prune` (or the `prune_after` window) clears it. `mise up --prune`
@@ -1027,6 +1032,11 @@ the other two are one `hyprctl dispatch` away.
 The arrows are deliberately **left bound**. They are Omarchy's defaults, they
 cost nothing to keep, and two routes to one dispatcher is not a conflict.
 
+The trailing dictation block (`SUPER + CTRL + X` toggle, `F9` push-to-talk) was
+appended by an Omarchy migration when `Alt + Space` and Right Alt became the
+dictation defaults. It is gated on `o.dictation_installed()` and only keeps the
+old keys working; deleting it gives `F9` back to applications.
+
 `SUPER + SHIFT + hjkl` is deliberately still free. That is where *Swap window*
 (`tiling.lua:39-42`) goes if the focus row earns a second row. Do not spend it
 on a displaced default. The rows below it are **not** available: `SUPER + CTRL`
@@ -1110,7 +1120,7 @@ the cluster is hovered and an active one is always shown. There was a custom
 `jonny.caffeine` widget and script here for timed sessions and a lid-close
 inhibitor; both were dropped, because on and off is the whole requirement.
 
-`dot_config/omarchy/shell.json` is managed anyway, because that is where the
+`dot_config/omarchy/private_shell.json` is managed anyway, because that is where the
 bar layout and the `idle` timeouts live. No widget in it is written here: they
 are Omarchy's own — the one custom entry, `jonny.ports`, went with its widget —
 plus `crmne.hyprmoncfg`, a third-party bar widget and service installed under
@@ -1118,7 +1128,9 @@ plus `crmne.hyprmoncfg`, a third-party bar widget and service installed under
 lid events and resume. So the only local content is the order, and an entry
 here is dead weight once its plugin directory is gone. The shell rewrites this
 file itself whenever the bar is reordered by dragging or by `omarchy bar move`,
-so expect it to drift; re-`chezmoi add` after deliberate layout changes. There
+so expect it to drift; re-`chezmoi add` after deliberate layout changes. It
+writes the file `0600`, hence the `private_` prefix: without it every apply
+chmods it back to `0644` and the next shell write shows as drift again. There
 is no `omarchy bar remove`: taking an entry out means editing the file, and the
 widget only disappears once `omarchy restart shell` has run.
 

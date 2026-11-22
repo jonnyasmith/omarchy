@@ -1,6 +1,9 @@
 # Omarchy environment (OMARCHY_PATH + PATH), needed even for non-interactive shells
 [[ -r /usr/share/omarchy/default/bash/env-bootstrap ]] && source /usr/share/omarchy/default/bash/env-bootstrap
 
+# API keys (untracked, 0600), exported to non-interactive shells too.
+[[ -r ~/.config/api-keys.env ]] && source ~/.config/api-keys.env
+
 # If not running interactively, don't do anything else (leave this above the rc source)
 [[ $- != *i* ]] && return
 
@@ -40,6 +43,29 @@ unset _bashrc_d
 # Blender embeds the system Python but takes its stdlib prefix from the python
 # on PATH; mise's build breaks it (no 'math' module), so hide mise from it.
 blender() { PATH=$(tr ':' '\n' <<<"$PATH" | grep -v mise | paste -sd:) command blender "$@"; }
+
+# `yay list`: installed packages and pending updates. `yay up [pkg...]`: update everything (or just pkg) without prompts.
+# Anything else goes to real yay.
+yay() {
+  if [[ $1 == list ]]; then
+    echo "== Installed (explicitly) =="
+    pacman -Qe
+    echo
+    echo "== Updates available =="
+    { checkupdates; command yay -Qua; } 2>/dev/null | grep . || echo "Everything is up to date."
+  elif [[ $1 == up ]]; then
+    shift
+    if (( $# )); then command yay -S --noconfirm "$@"; else command yay --noconfirm; fi
+  else
+    command yay "$@"
+  fi
+}
+
+# Swap this shell for a fresh one, so removed aliases and functions go too.
+alias reload='exec bash'
+
+# Hugging Face token from the GNOME keyring, so it never sits in a file.
+export HF_TOKEN="$(secret-tool lookup service huggingface account jonny 2>/dev/null)"
 
 # Hand the line editor over to ble.sh. Must stay last.
 [[ ${BLE_VERSION-} ]] && ble-attach
