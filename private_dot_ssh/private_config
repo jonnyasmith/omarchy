@@ -96,26 +96,21 @@ Host dell-xps-herdr
 Match originalhost *-herdr
   RemoteForward /home/jonny/.ssh/1password-forwarded.sock /home/jonny/.1password/agent.sock
 
-# Use a forwarded agent, but only on the far side of an ssh connection. This is
-# what makes the block above do anything: without it the `Host *` default below
-# wins on first-obtained-value and the far end keeps asking its own local
-# 1Password.
+# Use a forwarded agent when the person is at the far end. This is what makes
+# the block above do anything: without it the `Host *` default below wins on
+# first-obtained-value and every pane keeps asking this machine's 1Password.
 #
-# $SSH_CONNECTION is the discriminator, and existence of the socket is not
-# enough on its own. Both machines share this file and forward to the same path,
-# so a session in the other direction -- or a socket sshd left behind -- puts
-# that file on the machine being sat at too, and a bare `test -S` then sends
-# *local* git to the other box's 1Password, where the approval prompt is once
-# again on a screen nobody is looking at. sshd sets $SSH_CONNECTION only for the
-# remote end, and a Herdr pane inherits it from the server, so this matches
-# exactly the sessions the forward was made for.
-#
-# The socket must also answer, not merely exist: sshd leaves the file behind when
-# the forwarding connection closes, and a Herdr server started over ssh keeps
-# $SSH_CONNECTION for good, so a local pane would otherwise use the dead socket
-# and fail with "Connection refused". `ssh-add -l` exits 2 when it cannot connect,
-# which fails the match and falls through to the local agent below.
-Match exec "test -n \"$SSH_CONNECTION\" && SSH_AUTH_SOCK=/home/jonny/.ssh/1password-forwarded.sock ssh-add -l >/dev/null 2>&1"
+# ~/.ssh/1password/use-forwarded decides afresh on every ssh call, so moving
+# between this desktop and a remote client needs no restart. It asks where the
+# person is, not how the shell was started: Herdr Core panes come from a systemd
+# user service with no $SSH_CONNECTION, and one pane is viewed from here and
+# from the laptop in turn. The answer is "here" while the jonny.presence shell
+# plugin has seen keyboard or mouse input within its idle window, and "there"
+# once this desktop has gone idle -- provided the forwarded socket answers, as
+# sshd leaves a dead one behind when the connection closes. A socket on the
+# machine being sat at, from a session in the other direction, is harmless for
+# the same reason: that desktop is active. See the script for the full order.
+Match exec "$HOME/.ssh/1password/use-forwarded"
   IdentityAgent /home/jonny/.ssh/1password-forwarded.sock
 
 Host *

@@ -99,6 +99,9 @@
   "plugins": [
     {
       "id": "io.voxtype.settings"
+    },
+    {
+      "id": "jonny.presence"
     }
   ],
   "version": 1

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Exit 0 when ssh should use the agent forwarded from a remote client instead of
+# this machine's own 1Password, so the approval dialog appears on the screen
+# being looked at. Called by the `Match exec` block in ~/.ssh/config on every
+# ssh invocation, so the answer follows you between machines with no restart:
+# nothing is cached in a pane's environment.
+#
+# The question is where the person is, not which terminal ran ssh. A Herdr Core
+# pane is started by a systemd user service and carries no $SSH_CONNECTION, and
+# the same pane is viewed from this desktop one minute and the laptop the next.
+#
+#   1. No live forwarded socket: local. sshd leaves the file behind when the
+#      forwarding connection closes, so it must answer, not merely exist.
+#   2. Local 1Password not answering (logged out, app not running): forwarded.
+#   3. Desktop presence, written by the jonny.presence shell plugin: `active`
+#      means input on this desktop within its idle window, so local; `idle`
+#      means forwarded.
+#   4. No presence file (the shell plugin is not running): the old rule,
+#      forwarded only on the far side of an ssh connection or in a Herdr Core
+#      pane.
+#
+# `ssh-add -l` exits 2 when it cannot connect, and 1 for a reachable agent that
+# holds no keys, so only 2 counts as dead.
+set -u
+
+forwarded=$HOME/.ssh/1password-forwarded.sock
+local_agent=$HOME/.1password/agent.sock
+presence=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/desktop-presence
+
+answers() {
+  [[ -S $1 ]] || return 1
+  SSH_AUTH_SOCK=$1 ssh-add -l >/dev/null 2>&1
+  (($? != 2))
+}
+
+answers "$forwarded" || exit 1
+answers "$local_agent" || exit 0
+
+if [[ -r $presence ]]; then
+  read -r state <"$presence"
+  [[ ${state:-} == idle ]]
+  exit
+fi
+
+[[ -n ${SSH_CONNECTION:-} || -n ${HC_TERMINAL_ID:-} ]]

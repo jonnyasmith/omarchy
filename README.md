@@ -2515,26 +2515,15 @@ Four pieces have to agree, and each one is inert without the others:
 |---|---|---|
 | `~/.ssh/config`, `Host <host>-herdr` | `HostName <host>` | an alias only the attach uses |
 | `~/.ssh/config`, `Match originalhost *-herdr` | `RemoteForward <fixed path> ~/.1password/agent.sock` | sends this machine's agent over |
-| `~/.ssh/config`, above `Host *` | `Match exec "test -n \"$SSH_CONNECTION\" && SSH_AUTH_SOCK=<fixed path> ssh-add -l"` → `IdentityAgent <fixed path>` | makes the far end prefer it |
+| `~/.ssh/config`, above `Host *` | `Match exec "$HOME/.ssh/1password/use-forwarded"` → `IdentityAgent <fixed path>` | makes the far end prefer it while you are away from its desk |
 | remote `sshd` | `StreamLocalBindUnlink yes` | lets attach #2 rebind the path |
 
 That `Match exec` is what makes the forward do anything at all: `ssh_config` is
 first-value-wins, so without a match ahead of `Host *` the far end goes back to
-asking its own local 1Password. Both halves of the test are load-bearing. Both
-machines share this file and forward to the same path, so existence of the socket
-says nothing about direction: a session the other way, or a socket sshd left
-behind, puts that file on the machine being sat at too, and `test -S` alone then
-sends *local* git to the other box's 1Password — the original bug, mirrored.
-`$SSH_CONNECTION` is set by sshd only on the remote end, and a Herdr pane
-inherits it from the server, so together they match exactly the sessions the
-forward was made for. Neither side needs `ForwardAgent`.
-
-The socket is probed with `ssh-add -l` rather than `test -S` because sshd leaves
-the file behind after the connection closes, and a Herdr server started over ssh
-keeps `$SSH_CONNECTION` indefinitely. With `test -S`, local git in that server's
-panes used the dead socket and failed with `Connection refused` (reported by ssh
-as `Load key "...pub": invalid format`). `ssh-add -l` exits 2 when it cannot
-connect, so the match fails and the local agent is used.
+asking its own local 1Password. What it tests is where the person is, decided
+afresh by `~/.ssh/1password/use-forwarded` on every ssh call, so moving between
+the desk and the laptop mid-session needs no restart and no re-attach. See
+[Which screen gets the prompt](#which-screen-gets-the-prompt).
 
 `StreamLocalBindUnlink yes` (set by `run_after_sshd-tailnet.sh`) is not optional.
 sshd does not remove a forwarded socket when the connection closes, so without it
@@ -2558,13 +2547,13 @@ which names the stub rather than the agent and reads like a key problem. It is
 not. `IdentitiesOnly yes` leaves that public-key stub as the only candidate once
 the agent is gone, and a stub is not a usable key on its own.
 
-The same message appears, for the same reason, whenever no attach is live at all:
-the socket file outlives the connection that bound it, so the path exists, the
-`Match exec` test passes, and the agent behind it is gone. Fixed by attaching —
-`herdr --remote minisforum-herdr` rebinds the path. This is only reachable when
-nobody is attached, which is also when nobody is there to care; a fast, ugly
-error beats the alternative of falling through to the far end's own 1Password and
-hanging on a dialog on an unattended screen.
+The same message could appear whenever no attach is live at all, because the
+socket file outlives the connection that bound it. It no longer does:
+`use-forwarded` probes the socket with `ssh-add -l` and treats a dead one as no
+forward, so git asks this machine's own 1Password instead. That is the right
+answer for the common case — working at the desk with the laptop asleep — and
+in the rare one, an agent running git on an idle desk with nobody attached, the
+dialog waits on the desk until you sit down or re-attach and retry.
 
 Verify from a pane on the remote box:
 
@@ -2578,6 +2567,51 @@ root — on the remote machine can send signing requests to 1Password here. Ever
 request still needs approval on this side, so the worst case is an unexpected
 prompt to decline, not silent use of a key. That trade is only acceptable because
 the far end is a personal tailnet host.
+
+### Which screen gets the prompt
+
+The Herdr app's panes belong to Herdr Core, which runs as a systemd user service
+(`hc-serve-*.service`), not under the sshd session that attached it. So they
+never see `$SSH_CONNECTION`, which the `Match exec` used to key on, and git in
+them asked the desk's 1Password even when the attach came from the laptop. And
+the same pane is viewed from the desk one minute and the laptop the next, so no
+property of the pane or its environment can answer the question at all.
+
+What answers it is whether someone is using the desk. The `jonny.presence` shell
+plugin (`dot_config/omarchy/plugins/jonny.presence/`, enabled in `shell.json`'s
+`plugins` list) runs its own Quickshell `IdleMonitor` and writes `active` or
+`idle` to `$XDG_RUNTIME_DIR/desktop-presence`. `idle` means no keyboard or mouse
+input here for 120 s (`idleSeconds` in `Service.qml`). It does not reuse
+`omarchy.idle`, which is switched off whenever *Stay awake* is on — always, on a
+desktop that never sleeps — and it ignores idle inhibitors, because a playing
+video is not a person.
+
+`use-forwarded` then decides, in this order:
+
+1. Forwarded socket not answering: local.
+2. Local 1Password not answering (logged out, app closed): forwarded.
+3. Presence `active`: local. Presence `idle`: forwarded.
+4. No presence file (the plugin is not running, or no graphical session ever
+   started): forwarded only in a Herdr Core pane (`$HC_TERMINAL_ID`) or across
+   ssh (`$SSH_CONNECTION`) — the old rule.
+
+This also covers what the old `$SSH_CONNECTION` test was for. Both machines
+share this file and forward to the same path, so a session the other way puts a
+live socket on the machine being sat at; that desk is `active`, so it stays
+local.
+
+The window is a trade, and 120 s is a guess at its middle. Too short, and git
+run by an agent while you read at the desk sends its prompt to a laptop that is
+still attached; too long, and for that long after you walk to the laptop the
+prompts stay on the desk. Neither failure loses anything — the dialog waits
+where it opened — but if one bites, that number is the knob.
+
+Check the decision from any pane:
+
+```bash
+cat "$XDG_RUNTIME_DIR/desktop-presence"         # active or idle
+ssh -G github.com | grep -i identityagent      # which agent ssh will use
+```
 
 ### Which key a repo gets
 

@@ -372,8 +372,12 @@ See `README.md` for the per-item detail. Summary:
   machine's agent socket to a fixed path on the far end, so git in a pane prompts
   here rather than on a screen nobody is looking at. Plain `ssh minisforum`
   deliberately does not forward — it would steal that path and leave a dead
-  socket. The `Match exec` block above `Host *` is what makes the far end use it,
-  and both halves of its test matter. Read the README before touching any of it.
+  socket. The `Match exec` block above `Host *` is what makes the far end use it:
+  it runs `~/.ssh/1password/use-forwarded` on every ssh call, which picks the
+  forwarded agent only while that socket answers and this desk is idle, as
+  recorded by the `dot_config/omarchy/plugins/jonny.presence/` shell service.
+  Herdr Core panes carry no `$SSH_CONNECTION`, which is why presence and not the
+  environment decides. Read the README before touching any of it.
 - `run_after_sshd-tailnet.sh` — enables `sshd` with a key-only drop-in and one
   `ufw allow in on tailscale0` rule, which is the only thing making port 22
   reachable. Reachability is deliberately ufw's job, not `ListenAddress`; read

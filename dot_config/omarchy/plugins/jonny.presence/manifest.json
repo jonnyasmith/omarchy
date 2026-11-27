@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "jonny.presence",
+  "name": "Desktop presence",
+  "version": "1.0.0",
+  "author": "jonny",
+  "description": "Records whether someone is using this desktop, so ssh can send 1Password approvals to the machine actually being used.",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}
