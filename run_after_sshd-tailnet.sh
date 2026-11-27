@@ -54,6 +54,13 @@ AuthenticationMethods publickey
 # first one's socket is still on disk. Only affects sockets this user's own
 # sessions bound.
 StreamLocalBindUnlink yes
+
+# Close a connection whose client has vanished (a laptop asleep, a network
+# gone) after four unanswered 15 s probes, instead of waiting out TCP. Until
+# then the agent forward above stays bound but silent, and anything that asks
+# it -- ~/.ssh/1password/use-forwarded on every ssh call -- waits on it.
+ClientAliveInterval 15
+ClientAliveCountMax 4
 EOF
 
 if ! cmp -s "$tmp/drop-in" "$drop_in"; then

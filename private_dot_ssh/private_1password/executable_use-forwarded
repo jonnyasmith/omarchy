@@ -19,8 +19,17 @@
 #      forwarded only on the far side of an ssh connection or in a Herdr Core
 #      pane.
 #
+# While the desk is active and its own 1Password answers, the forwarded socket
+# is never probed at all, so working here costs one local `ssh-add -l`.
+#
 # `ssh-add -l` exits 2 when it cannot connect, and 1 for a reachable agent that
-# holds no keys, so only 2 counts as dead.
+# holds no keys. Each probe is also capped by `timeout`, because a laptop that
+# sleeps without closing its connection leaves a half-open forward: sshd still
+# accepts on the socket and nothing ever answers, so an uncapped probe hung
+# every ssh call until TCP gave up. sshd's ClientAlive settings
+# (run_after_sshd-tailnet.sh) close such a connection within about a minute;
+# the cap covers that minute. It is generous because a probe that times out is
+# treated as dead, and the answer must not race a slow but live agent.
 set -u
 
 forwarded=$HOME/.ssh/1password-forwarded.sock
@@ -29,17 +38,22 @@ presence=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/desktop-presence
 
 answers() {
   [[ -S $1 ]] || return 1
-  SSH_AUTH_SOCK=$1 ssh-add -l >/dev/null 2>&1
-  (($? != 2))
+  SSH_AUTH_SOCK=$1 timeout 5 ssh-add -l >/dev/null 2>&1
+  local rc=$?
+  ((rc == 0 || rc == 1))
 }
+
+state=
+[[ -r $presence ]] && read -r state <"$presence"
+
+[[ $state == active ]] && answers "$local_agent" && exit 1
 
 answers "$forwarded" || exit 1
 answers "$local_agent" || exit 0
 
-if [[ -r $presence ]]; then
-  read -r state <"$presence"
-  [[ ${state:-} == idle ]]
-  exit
-fi
+case $state in
+  idle) exit 0 ;;
+  active) exit 1 ;;
+esac
 
 [[ -n ${SSH_CONNECTION:-} || -n ${HC_TERMINAL_ID:-} ]]

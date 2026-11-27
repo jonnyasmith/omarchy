@@ -2600,6 +2600,14 @@ share this file and forward to the same path, so a session the other way puts a
 live socket on the machine being sat at; that desk is `active`, so it stays
 local.
 
+While the desk is `active` and its own 1Password answers, the forwarded socket
+is not probed at all. When it is probed, `timeout 5` caps the probe. A laptop
+that sleeps without closing its connection leaves a half-open forward: sshd
+still accepts on the socket and nothing ever answers. Uncapped, that hung every
+ssh call on the desk until TCP gave up. `ClientAliveInterval 15` /
+`ClientAliveCountMax 4` in the sshd drop-in close such a connection within
+about a minute, and the cap covers that minute.
+
 The window is a trade, and 120 s is a guess at its middle. Too short, and git
 run by an agent while you read at the desk sends its prompt to a laptop that is
 still attached; too long, and for that long after you walk to the laptop the
