@@ -87,7 +87,11 @@
           "id": "omarchy.system-update"
         }
       ],
-      "tray": []
+      "tray": [
+        {
+          "id": "superwhisper.panel"
+        }
+      ]
     },
     "position": "top",
     "transparent": false

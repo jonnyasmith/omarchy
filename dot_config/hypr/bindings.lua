@@ -66,6 +66,9 @@ o.bind(
 -- Same TUI.float reasoning as above, but unlike the three pickers this one is
 -- not a picker: it opens the `skills-sync` TUI, which stays until quit, and
 -- prints the plan and its confirmation after that.
+-- Omarchy also binds SUPER + ALT + L ("Cycle workspace layout back"), so
+-- unbind it first or the chord runs both; the layout keys moved to Y below.
+hl.unbind("SUPER + ALT + L")
 o.bind(
   "SUPER + ALT + L",
   "Skills",
@@ -92,6 +95,13 @@ o.bind("SUPER + H", "Focus on left window", hl.dsp.focus({ direction = "l" }))
 o.bind("SUPER + J", "Focus on below window", hl.dsp.focus({ direction = "d" }))
 o.bind("SUPER + K", "Focus on above window", hl.dsp.focus({ direction = "u" }))
 o.bind("SUPER + L", "Focus on right window", hl.dsp.focus({ direction = "r" }))
+
+-- Workspace layout cycling (tiling -> scrolling -> floating), which Omarchy
+-- puts on SUPER + L / SUPER + ALT + L, both taken here (focus right, Skills).
+-- Y sits next to the hjkl row and was free (SUPER + SHIFT + Y is YouTube).
+-- Clicking the layout icon in the bar's workspaces widget also cycles it.
+o.bind("SUPER + Y", "Cycle workspace layout", "omarchy-hyprland-workspace-layout-toggle")
+o.bind("SUPER + ALT + Y", "Cycle workspace layout back", "omarchy-hyprland-workspace-layout-toggle back")
 
 -- Dictation keys from before Alt + Space and Right Alt became the defaults.
 -- Remove these lines to give the keys back to applications.

@@ -47,7 +47,7 @@ What this repo is standing on:
 | Surface | Here |
 |---|---|
 | Menu row | `dot_config/omarchy/extensions/omarchy-menu.jsonc` — a *Plugins* container holding *Audio output*, *Dev ports*, *USB drives* and *Skills* |
-| Keybinding | `dot_config/hypr/bindings.lua` — `SUPER + ALT + A`, `SUPER + ALT + P`, `SUPER + ALT + U`, `SUPER + ALT + L`, plus `SUPER + hjkl` window focus |
+| Keybinding | `dot_config/hypr/bindings.lua` — `SUPER + ALT + A`, `SUPER + ALT + P`, `SUPER + ALT + U`, `SUPER + ALT + L`, `SUPER + Y` / `SUPER + ALT + Y` layout cycling, plus `SUPER + hjkl` window focus |
 | Hooks (`theme-set.d`) | starship and omp theme bridges, and the blank background per theme |
 | Themed templates | `dot_config/omarchy/themed/{starship.toml,omp.json,fzf.env,skills-sync.env}.tpl` |
 | Floating TUI, no plugin | `dot_config/omarchy/plugins/{jonny.audio,jonny.ports,jonny.usb,jonny.skills}/` |
@@ -1025,9 +1025,17 @@ o.bind("SUPER + H", "Focus on left window", hl.dsp.focus({ direction = "l" }))
 first one registered wins, so an `o.bind` without the matching `hl.unbind` is a
 silent no-op. `SUPER + H` was the only one of the four already free; the three
 it displaced were *Toggle window split* (`SUPER + J`), *Keybindings*
-(`SUPER + K`) and *Toggle workspace layout* (`SUPER + L`). None was in use, so
-none got a new chord — the keybindings menu is still on the Omarchy menu, and
-the other two are one `hyprctl dispatch` away.
+(`SUPER + K`) and *Toggle workspace layout* (`SUPER + L`). The first two were
+unused and got no new chord — the keybindings menu is still on the Omarchy
+menu, and window split is one `hyprctl dispatch` away.
+
+Workspace layout cycling (tiling → scrolling → floating) did earn one:
+`SUPER + Y` forward and `SUPER + ALT + Y` back, both
+`omarchy-hyprland-workspace-layout-toggle`. Omarchy puts the back direction on
+`SUPER + ALT + L`, which is *Skills* here, so that chord gets its own
+`hl.unbind` before the *Skills* bind — otherwise one keypress runs both. `Y`
+sits beside the hjkl row and was free (`SUPER + SHIFT + Y` is YouTube).
+Clicking the layout icon in the bar's workspaces widget also cycles it.
 
 The arrows are deliberately **left bound**. They are Omarchy's defaults, they
 cost nothing to keep, and two routes to one dispatcher is not a conflict.
@@ -1125,7 +1133,9 @@ bar layout and the `idle` timeouts live. No widget in it is written here: they
 are Omarchy's own — the one custom entry, `jonny.ports`, went with its widget —
 plus `crmne.hyprmoncfg`, a third-party bar widget and service installed under
 `~/.config/omarchy/plugins/` that restores a saved monitor layout on hotplug,
-lid events and resume. So the only local content is the order, and an entry
+lid events and resume, and the dictation panels — `io.voxtype.settings` and
+`superwhisper.panel` in the tray, whose plugin directories those apps install.
+So the only local content is the order, and an entry
 here is dead weight once its plugin directory is gone. The shell rewrites this
 file itself whenever the bar is reordered by dragging or by `omarchy bar move`,
 so expect it to drift; re-`chezmoi add` after deliberate layout changes. It
@@ -2271,7 +2281,7 @@ Three pieces, only one of which chezmoi can own as a file:
 
 | Where | What |
 |---|---|
-| `private_dot_ssh/private_authorized_keys` | the personal 1Password-agent Ed25519 public key, the only thing that can log in |
+| `private_dot_ssh/private_authorized_keys` | the personal 1Password-agent Ed25519 public key and the `herdr-mobile` key for herdr's phone client, the only things that can log in |
 | `/etc/ssh/sshd_config.d/10-tailnet-only.conf` | `AuthenticationMethods publickey`, no passwords, no root |
 | `ufw allow in on tailscale0 to any port 22` | the only rule that admits port 22 at all |
 
@@ -2285,10 +2295,10 @@ than a packet filter. ufw's default policy is deny (incoming), so the single
 `tailscale0` rule is what admits the tailnet while the LAN and the WAN see a
 drop.
 
-No private key and no password is involved: the authorized key is the same
-1Password agent identity described in the next section, which every machine in
-this tailnet already carries, so logging in here is a biometric approval on the
-machine you are sitting at.
+No password is involved, and for the personal key no private key either: it
+is the same 1Password agent identity described in the next section, which every
+machine in this tailnet already carries, so logging in here is a biometric
+approval on the machine you are sitting at.
 
 ### Why not Tailscale SSH
 

@@ -111,7 +111,10 @@ See `README.md` for the per-item detail. Summary:
   focus onto `SUPER + hjkl`, which needs `hl.unbind` on `J`/`K`/`L` first —
   their defaults (*Toggle window split*, *Keybindings*, *Toggle workspace
   layout*) were unused and got no new chord. The arrows stay bound as well, and
-  `SUPER + SHIFT + hjkl` is left free for *Swap window*. A trailing,
+  `SUPER + SHIFT + hjkl` is left free for *Swap window*. Workspace layout
+  cycling, displaced from `SUPER + L` / `SUPER + ALT + L`, moved to
+  `SUPER + Y` / `SUPER + ALT + Y`; `SUPER + ALT + L` is unbound first too, or
+  the chord runs both *Skills* and Omarchy's layout-back. A trailing,
   `dictation_installed()`-gated block from an Omarchy migration keeps the old
   dictation keys (`SUPER + CTRL + X`, `F9`). See README.
 - `dot_config/hypr/autostart.lua` — the login session layout: Chromium on
@@ -137,7 +140,8 @@ See `README.md` for the per-item detail. Summary:
   plus `crmne.hyprmoncfg`, a third-party multi-monitor plugin installed under
   `~/.config/omarchy/plugins/`, so the only local content is the widget
   order (plus the `io.voxtype.settings` shell plugin entry, the dictation
-  settings panel, installed there too). The shell writes the file `0600`,
+  settings panel, installed there too, and `superwhisper.panel` in the tray,
+  whose `superwhisper-panel` directory Superwhisper installs). The shell writes the file `0600`,
   hence `private_`. There is no `omarchy bar remove`: dropping an
   entry means editing the file, then `omarchy restart shell`, which is also
   what any bar widget QML edit needs — a save alone is not enough.
@@ -366,8 +370,9 @@ See `README.md` for the per-item detail. Summary:
   config with one 1Password-agent identity per host, the `private_*.pub` stubs
   it pins (0600 is load-bearing under OpenSSH 10), and the agent's own item
   list. No private key touches disk; the agent toggle is GUI-only.
-  `private_authorized_keys` is the inbound half: the personal Ed25519 public key,
-  the only credential that can ssh *into* either machine. `herdr --remote` uses
+  `private_authorized_keys` is the inbound half: the personal Ed25519 public key
+  plus a `herdr-mobile` key for herdr's phone client — the only two credentials
+  that can ssh *into* either machine. `herdr --remote` uses
   the `<host>-herdr` alias, the only connection that `RemoteForward`s this
   machine's agent socket to a fixed path on the far end, so git in a pane prompts
   here rather than on a screen nobody is looking at. Plain `ssh minisforum`
