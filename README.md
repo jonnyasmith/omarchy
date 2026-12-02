@@ -434,6 +434,38 @@ herdr agent explain <pane_id>    # which authority decided it
 while `screen_detection_skip_reason: full_lifecycle_hook_authority` means the
 extension is live.
 
+### The Herdr app and Herdr Core
+
+The desktop app (`herdr-app`, a GPUI window) and Herdr Core (`hc`, the service
+that runs its terminals and agents) are separate packages from the TUI above,
+each with its own config folder. Three files in them are managed, one at a time;
+neither folder is:
+
+| File | What |
+|---|---|
+| `dot_config/herdr-app/keys.json` | the app's keymap |
+| `dot_config/herdr-app/settings.json` | zoom, sounds, ligatures, terminal metrics |
+| `dot_config/herdr-core/templates/session.md` | the `session` template `hc` starts a Claude Code worker from (the `herdr-sessions` skill) |
+
+`keys.json` is the TUI keymap ported to the app, so both sides have the same
+muscle memory: the shipped macOS `cmd-*` chords are now `ctrl-shift-*` and
+`ctrl-N`, the `ctrl-space` leader row matches `config.toml` (`v`/`h` split,
+`o` close, `c`/`r`/`k` tab, shifted for spaces), and `alt-hjkl` /
+`alt-shift-hjkl` move between tabs, spaces and panes as above. Edits take
+effect within a second: the app watches the folder.
+
+The app writes the rest of `~/.config/herdr-app/` itself, so it stays out of
+the repo. `AGENTS.md`, `herdr.d.ts`, `gpui-kit.d.ts` and `icons/` are rewritten
+on every start. The stock `mods/`, `layouts/` and `themes/` are listed in
+`installed.json` and replaced on upgrade. `view.json`, `shared.json` (generated
+space IDs and colours), `window.json`, `seen.json`, `data/` and `telemetry/` are
+runtime state. Tracking any of them would mean fighting the app. A mod or layout
+written by hand would be worth managing, as its own file.
+
+The app appears to migrate `keys.json` on upgrade, leaving a `keys.json.bak.<n>`
+behind. So expect `MM` drift on it, as on `shell.json`: diff it, then
+`chezmoi re-add` it if the change is fine.
+
 ## Tmux
 
 `dot_config/tmux/tmux.conf` is Omarchy's own `config/tmux/tmux.conf` with two

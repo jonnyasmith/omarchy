@@ -301,6 +301,14 @@ See `README.md` for the per-item detail. Summary:
   `herdr agent explain <pane_id>`. Only `config.toml` is managed under
   `~/.config/herdr/`; the session, lock, release-notes and log files there are
   runtime state. Read the README before adding an agent to the script's list.
+- `dot_config/herdr-app/keys.json` + `settings.json` +
+  `dot_config/herdr-core/templates/session.md` — the herdr desktop app's
+  keymap (the TUI keymap above, ported off the macOS `cmd-*` defaults) and
+  settings, and the `hc` session template the `herdr-sessions` skill starts
+  workers from. Only these three files are managed; the app rewrites the rest
+  of `~/.config/herdr-app/` on every start or upgrade, and holds runtime state
+  there. An app upgrade appears to migrate `keys.json` (it leaves a `.bak.<n>`), so drift
+  on it is expected — diff, then `re-add`. See README.
 - `dot_config/tmux/tmux.conf` — Omarchy's tmux config plus vim-direction pane
   focus keys (`Ctrl+Shift+h/j/k/l`) and the `extended-keys always` / `extkeys`
   settings those keys need to reach tmux at all. A whole-file copy, because
