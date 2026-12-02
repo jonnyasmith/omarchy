@@ -360,9 +360,11 @@ See `README.md` for the per-item detail. Summary:
   anything but omp write `config.yml`.
 - `dot_claude/` + `dot_agents/AGENTS.md` — the Claude Code agent config:
   `CLAUDE.md`, `settings.json`, `statusline.sh` (a stdin-JSON command, the only
-  status-line hook that CLI has) and a static `themes/omarchy.json`, which is
-  deliberately *not* on the `theme-set.d` pipeline because Claude Code reads its
-  theme list once at startup. `CLAUDE.md` and `~/.agents/AGENTS.md` are plain,
+  status-line hook that CLI has). `~/.claude/themes/omarchy.json` is *not*
+  managed: `dot_config/omarchy/hooks/theme-set.d/executable_claude-theme.hook`
+  copies Omarchy's own rendered `claude.json` there on every theme switch, so
+  each machine follows its own theme (from the next session; Claude Code reads
+  themes once at startup). Do not `chezmoi add` that file back. `CLAUDE.md` and `~/.agents/AGENTS.md` are plain,
   separate files; they shared a template until their content diverged.
   `settings.json` carries herdr's `SessionStart` hook entry, whose script
   `run_after_herdr-integrations.sh` installs. `dot_claude/` is not `exact_`, which is what keeps the rest of

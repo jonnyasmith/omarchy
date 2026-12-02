@@ -7,6 +7,9 @@
 #   starship.toml.tpl    -> current/theme/starship.toml             (starship-theme.hook)
 #   fzf.env.tpl          -> current/theme/fzf.env                   (no hook)
 #   skills-sync.env.tpl  -> current/theme/skills-sync.env           (no hook)
+#   (Omarchy's own)      -> current/theme/claude.json               (claude-theme.hook)
+#     claude.json.tpl is stock, so only its hook is keyed below; nothing here
+#     can edit the template, and the hook is what needs one first run.
 #
 # fzf.env and skills-sync.env need no hook because nothing has to be copied or
 # signalled: the pickers and the skills launcher source the rendered file out of
@@ -18,7 +21,7 @@
 # the theme-set hooks. So a fresh machine and an edited template both need one
 # re-apply to converge; the theme-set.d hooks handle every switch after that.
 #
-# run_onchange_, keyed on the six files below, so a plain `chezmoi apply` does
+# run_onchange_, keyed on the seven files below, so a plain `chezmoi apply` does
 # not re-apply the theme on every run. A template missing from this list is
 # never rendered until some other one changes.
 #
@@ -28,6 +31,7 @@
 # starship-theme.hook: {{ include "dot_config/omarchy/hooks/theme-set.d/executable_starship-theme.hook" | sha256sum }}
 # fzf.env.tpl: {{ include "dot_config/omarchy/themed/fzf.env.tpl" | sha256sum }}
 # skills-sync.env.tpl: {{ include "dot_config/omarchy/themed/skills-sync.env.tpl" | sha256sum }}
+# claude-theme.hook: {{ include "dot_config/omarchy/hooks/theme-set.d/executable_claude-theme.hook" | sha256sum }}
 
 set -euo pipefail
 

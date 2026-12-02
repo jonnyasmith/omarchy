@@ -48,7 +48,7 @@ What this repo is standing on:
 |---|---|
 | Menu row | `dot_config/omarchy/extensions/omarchy-menu.jsonc` — a *Plugins* container holding *Audio output*, *Dev ports*, *USB drives* and *Skills* |
 | Keybinding | `dot_config/hypr/bindings.lua` — `SUPER + ALT + A`, `SUPER + ALT + P`, `SUPER + ALT + U`, `SUPER + ALT + L`, `SUPER + Y` / `SUPER + ALT + Y` layout cycling, plus `SUPER + hjkl` window focus |
-| Hooks (`theme-set.d`) | starship and omp theme bridges, and the blank background per theme |
+| Hooks (`theme-set.d`) | starship, omp and Claude Code theme bridges (Claude Code's uses Omarchy's stock `claude.json.tpl`), and the blank background per theme |
 | Themed templates | `dot_config/omarchy/themed/{starship.toml,omp.json,fzf.env,skills-sync.env}.tpl` |
 | Floating TUI, no plugin | `dot_config/omarchy/plugins/{jonny.audio,jonny.ports,jonny.usb,jonny.skills}/` |
 | Shared picker library | `dot_config/omarchy/plugins/jonny.lib/vim-fzf.sh` — modal fzf, sourced by the three fzf pickers |
@@ -817,8 +817,9 @@ omp into that pipeline:
 - `run_onchange_after_omarchy-themed.sh.tmpl` — the template only renders
   inside a theme apply, so a fresh machine and an edited template both need one
   `omarchy-theme-refresh`. Keyed on the hashes of the two files above, the two
-  starship files and the two hookless templates (`fzf.env.tpl`,
-  `skills-sync.env.tpl`), since every bridge converges the same way.
+  starship files, the two hookless templates (`fzf.env.tpl`,
+  `skills-sync.env.tpl`) and the Claude Code theme hook, since every bridge
+  converges the same way.
 
 Omarchy already ships `pi.json.tpl` and `omarchy-theme-set-pi`, but they target
 upstream `pi`: `~/.pi/agent/themes/` plus a `settings.json` theme key. omp is
@@ -846,15 +847,15 @@ file in place and omp keeps the theme it has loaded.
 
 ## Claude Code agent config
 
-The other agent CLI on both machines. Four files are tracked; everything else
-under `~/.claude/` is state.
+The other agent CLI on both machines. Three files and one theme hook are
+tracked; everything else under `~/.claude/` is state.
 
 | Source | Target |
 |---|---|
 | `dot_claude/CLAUDE.md` | `~/.claude/CLAUDE.md` |
 | `dot_claude/settings.json` | `~/.claude/settings.json` |
 | `dot_claude/executable_statusline.sh` | `~/.claude/statusline.sh` |
-| `dot_claude/themes/private_omarchy.json` | `~/.claude/themes/omarchy.json` |
+| `dot_config/omarchy/hooks/theme-set.d/executable_claude-theme.hook` | `~/.config/omarchy/hooks/theme-set.d/claude-theme.hook` |
 
 `settings.json` holds the model (`opus`), `CLAUDE_CODE_EFFORT_LEVEL`, the
 `dark` theme, the two notification toggles, the voice input keys
@@ -893,19 +894,36 @@ Note that `.chezmoiignore`'s `AGENTS.md` entry — there to stop this repo's own
 matches the pattern against the whole target path, not the base name at every
 level like gitignore. `chezmoi managed | grep agents` is the check.
 
-### Why the theme is a static file
+### The theme follows each machine's Omarchy theme
 
-`themes/omarchy.json` is a hand-written dark palette registered under the name
-*Omarchy*, selected once in the app. It is **not** on the `theme-set.d` pipeline
-the omp and starship themes use, because Claude Code has no reload: it reads the
-theme list at startup, so a file rewritten under a running session does nothing
-until it restarts. Rendering it per Omarchy theme would therefore re-colour only
-the *next* session, which is worse than a fixed palette that never surprises.
-The tradeoff is real — switch to a light Omarchy theme and this stays dark.
+`~/.claude/themes/omarchy.json` is a custom theme registered under the name
+*Omarchy*. It is **not** a managed file: Omarchy ships
+`$OMARCHY_PATH/default/themed/claude.json.tpl` and renders it into
+`~/.local/state/omarchy/current/theme/claude.json` on every `omarchy theme set`,
+but nothing stock copies it to where Claude Code looks. `claude-theme.hook`
+does, so each machine's file matches that machine's theme.
+
+It used to be a static file in this repo, hand-copied from one theme. With two
+machines on different themes that meant one of them was always drifting, and
+every `chezmoi apply` swapped it to the other machine's colours. Do not re-add
+it: chezmoi and the hook would then fight over the same path.
+
+The template is Omarchy's, so there is no `.tpl` here; to change a colour,
+write `dot_config/omarchy/themed/claude.json.tpl`, which overrides the stock
+one, and add it to the `run_onchange_` script's hash list.
+
+Claude Code has no reload: it reads the theme list at startup, so a theme switch
+re-colours the **next** session, not running ones. `omarchy-hook` also runs the
+hooks after `omarchy theme set` returns, so a script that reads the file
+straight after a switch can see the old colours for a second or so.
+
+Two caveats. The file only shows if *Omarchy* is the selected theme in
+`/theme`; the tracked `settings.json` names `dark`. And a theme with no
+`colors.toml` renders nothing, so the hook leaves the last good file alone.
 
 ### What is deliberately untracked
 
-`dot_claude/` has no `exact_` prefix, so chezmoi adds these four files and leaves
+`dot_claude/` has no `exact_` prefix, so chezmoi adds these three files and leaves
 the rest of the directory alone. That matters, because most of `~/.claude/` must
 not be in a public repo or would be permanent drift:
 

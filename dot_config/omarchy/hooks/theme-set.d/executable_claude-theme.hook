@@ -1,0 +1,21 @@
+#!/bin/bash
+
+# Push the rendered Omarchy theme into Claude Code. Omarchy ships the template
+# itself (`$OMARCHY_PATH/default/themed/claude.json.tpl`) and renders it into
+# the state dir on every `omarchy theme set`, but nothing stock copies it to
+# where Claude Code looks for custom themes - this does.
+#
+# Claude Code reads its theme list once at startup, so a switch re-colours the
+# next session, not the running ones.
+
+set -euo pipefail
+
+source="$HOME/.local/state/omarchy/current/theme/claude.json"
+target="$HOME/.claude/themes/omarchy.json"
+
+# No render (theme without a colors.toml) or no Claude Code: leave the last good
+# file alone.
+[[ -f $source && -d $HOME/.claude ]] || exit 0
+
+mkdir -p "$(dirname "$target")"
+cp "$source" "$target"
