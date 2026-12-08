@@ -117,13 +117,10 @@ See `README.md` for the per-item detail. Summary:
   the chord runs both *Skills* and Omarchy's layout-back. A trailing,
   `dictation_installed()`-gated block from an Omarchy migration keeps the old
   dictation keys (`SUPER + CTRL + X`, `F9`). See README.
-- `dot_config/hypr/autostart.lua` — the login session layout: Chromium on
-  workspace 1, `foot herdr` on 2, Claude desktop on 3, ChatGPT on 4, focus
-  ending on 1. Placement is a per-launch `[workspace N silent]` exec rule,
-  which survives the `uwsm-app` wrapper. `silent` cannot stop ChatGPT's
-  activation request from pulling focus, and a `suppress_event` in the prefix
-  voids the workspace rule, so a final `sh` waiter focuses workspace 1 once
-  both Electron windows exist (60 s cap) — see README.
+- `dot_config/hypr/autostart.lua` — the login session layout: Google Chrome on
+  workspace 1. Placement is a per-launch `[workspace 1 silent]` exec rule,
+  which survives the `uwsm-app` wrapper (`google-chrome-stable` ends in `exec`)
+  — see README.
 - `dot_config/omarchy/extensions/omarchy-menu.jsonc` — the starter plus a
   *Plugins* container (a row with no `action` is a submenu; the parent comes
   from the dotted id) holding *Audio output*, *Dev ports*, *USB drives* and
