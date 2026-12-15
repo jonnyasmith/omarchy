@@ -263,6 +263,25 @@ The one-letter git aliases these call (`git a`, `git s`, `git l`, `git d`, …)
 came over into `dot_config/git/config` in the same pass. Neither half is much
 use alone.
 
+## Bitwarden CLI in Bash
+
+Interactive Bash loads `dot_config/bash/bitwarden.sh`. Run `bw-unlock` once
+after signing in, then use `bw status` from any new Bash terminal in the
+same desktop session. Use `bw-lock` before leaving the desk. Screen locking
+alone leaves the cache active. The desktop app has its own lock state.
+
+The helper runs mise's global Bitwarden binary directly. Only the CLI gets
+`BW_SESSION`. GNOME Keyring holds the session key in its session collection.
+Other processes running as the same user can request it too. The helper
+never stores the master password. Scripts and custom CLI profiles bypass
+this integration. Use `bw-unlock` again if a manual unlock replaces the key.
+
+Both `bw lock` and `bw logout` clear the cache. Since user services can linger,
+`bw-unlock` also starts `bw-session.service` to clear the key when the graphical
+session stops. Requires `secret-tool` from libsecret and GNOME Keyring.
+After first applying the files, run `systemctl --user daemon-reload` and
+open a new terminal. The service starts on demand.
+
 ## Project secrets (`denv`)
 
 `dot_config/bash/denv.sh` replaces the copy-a-`.env`-file-into-place habit with
