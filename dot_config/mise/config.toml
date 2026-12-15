@@ -1,6 +1,7 @@
 [tools]
 azure-cli = "latest"
 azure-functions-core-tools = "latest"
+bitwarden = "latest"
 bun = "1"
 cmake = "latest"
 dotnet = ["10", "8"]

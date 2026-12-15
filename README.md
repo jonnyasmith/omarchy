@@ -652,7 +652,7 @@ whole restore path on a new machine.
 
 | Tool | Pin |
 |---|---|
-| `azure-cli`, `azure-functions-core-tools`, `cmake`, `glow`, `go`, `rust`, `superfile`, `uv`, `yt-dlp`, `zig` | `latest` |
+| `azure-cli`, `azure-functions-core-tools`, `bitwarden`, `cmake`, `glow`, `go`, `rust`, `superfile`, `uv`, `yt-dlp`, `zig` | `latest` |
 | `bun` | `1` |
 | `dotnet` | `10`, `8` |
 | `node` | `26`, `24`, `22` |
